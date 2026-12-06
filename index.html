@@ -55,12 +55,12 @@ addBox('halfpipe left',-28,1.1,12,12,2.2,10,blue,false,.22);addBox('halfpipe rig
 // benches and trees as scenery
 for(let x of [-36,36])for(let z of [-20,0,22]){addBox('bench',x,.65,z,4,.35,1.1,red);addBox('benchback',x,1.35,z-.45,4,1,.18,red);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.35,3,8),material(0x76543a));trunk.position.set(x,1.5,z+3);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.8,12,10),material(0x3e814c));crown.position.set(x,3.9,z+3);crown.castShadow=true;scene.add(crown)}
 // Player skateboard: physical deck and wheels
-const deckMesh=new THREE.Mesh(new THREE.BoxGeometry(2.05,.16,.58),material(0x19232e,.35));deckMesh.castShadow=true;scene.add(deckMesh);
-const deckBody=new CANNON.Body({mass:4,material:boardMat,shape:new CANNON.Box(new CANNON.Vec3(1.025,.08,.29)),position:new CANNON.Vec3(0,1.2,15),linearDamping:.18,angularDamping:.35});world.addBody(deckBody);
+const deckMesh=new THREE.Mesh(new THREE.BoxGeometry(.58,.16,2.05),material(0x19232e,.35));deckMesh.castShadow=true;scene.add(deckMesh);
+const deckBody=new CANNON.Body({mass:4,material:boardMat,shape:new CANNON.Box(new CANNON.Vec3(.29,.08,1.025)),position:new CANNON.Vec3(0,1.2,15),linearDamping:.18,angularDamping:.35});world.addBody(deckBody);
 const wheels=[];
-for(const x of [-.72,.72])for(const z of [-.34,.34]){const wm=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.12,18),material(0x20252b,.6));wm.rotation.z=Math.PI/2;scene.add(wm);wheels.push({mesh:wm,x,z})}
+for(const x of [-.34,.34])for(const z of [-.72,.72]){const wm=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.12,18),material(0x20252b,.6));wm.rotation.z=Math.PI/2;scene.add(wm);wheels.push({mesh:wm,x,z})}
 const trucks=[];
-for(const x of [-.72,.72]){const t=new THREE.Mesh(new THREE.BoxGeometry(.25,.12,.7),metal);scene.add(t);trucks.push({mesh:t,x})}
+for(const z of [-.72,.72]){const t=new THREE.Mesh(new THREE.BoxGeometry(.7,.12,.18),metal);scene.add(t);trucks.push({mesh:t,z})}
 // Articulated ragdoll: separate rigid segments linked by point constraints, released on hard crash
 const rag={parts:[],links:[],active:false};
 function limb(name, dims, color, pos, mass=1.2){const shape=new CANNON.Box(new CANNON.Vec3(dims[0]/2,dims[1]/2,dims[2]/2));const b=new CANNON.Body({mass,shape,position:new CANNON.Vec3(...pos),linearDamping:.12,angularDamping:.25,material:mat});world.addBody(b);const m=new THREE.Mesh(new THREE.BoxGeometry(...dims),material(color));m.castShadow=true;scene.add(m);rag.parts.push({body:b,mesh:m,name});return b}
@@ -111,7 +111,7 @@ const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);update(dt);world.step(1/60,dt,3);
  deckMesh.position.copy(deckBody.position);deckMesh.quaternion.copy(deckBody.quaternion);
  wheels.forEach(w=>{const v=new CANNON.Vec3(w.x,-.12,w.z);deckBody.quaternion.vmult(v,v);w.mesh.position.copy(deckBody.position.vadd(v));w.mesh.quaternion.copy(deckBody.quaternion)});
- trucks.forEach(t=>{const v=new CANNON.Vec3(t.x,-.1,0);deckBody.quaternion.vmult(v,v);t.mesh.position.copy(deckBody.position.vadd(v));t.mesh.quaternion.copy(deckBody.quaternion)});
+ trucks.forEach(t=>{const v=new CANNON.Vec3(0,-.1,t.z);deckBody.quaternion.vmult(v,v);t.mesh.position.copy(deckBody.position.vadd(v));t.mesh.quaternion.copy(deckBody.quaternion)});
  rag.parts.forEach(({body,mesh})=>{mesh.position.copy(body.position);mesh.quaternion.copy(body.quaternion)});
  if(!rag.active){const target=new THREE.Vector3(deckBody.position.x,deckBody.position.y+2.3,deckBody.position.z+6.5);camera.position.lerp(target,.08);camera.lookAt(deckBody.position.x,deckBody.position.y+.6,deckBody.position.z-2.5)}
  else{const target=new THREE.Vector3(torso.position.x,torso.position.y+2.5,torso.position.z+7);camera.position.lerp(target,.06);camera.lookAt(torso.position.x,torso.position.y,torso.position.z)}
