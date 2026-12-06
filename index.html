@@ -98,7 +98,7 @@ function update(dt){
  if(keys.space&&!jumpWas&&grounded){deckBody.applyImpulse(new CANNON.Vec3(0,8.3,0));airTime=0;wasAir=true;spin=0;}
  if(wasAir){airTime+=dt;if(keys.a||keys.arrowleft)spin+=dt*4;if(keys.d||keys.arrowright)spin-=dt*4;}
  if(wasAir&&grounded&&airTime>.18){const bonus=Math.round(100+airTime*120+Math.abs(spin)*85);score+=bonus;scoreEl.textContent=score;status.textContent='¡Aterrizaje! +'+bonus+' puntos';wasAir=false;airTime=0;spin=0;}
- if(deckBody.position.y<.35||Math.abs(deckBody.angularVelocity.x)>7||Math.abs(deckBody.angularVelocity.z)>7){if(crashCooldown<=0){setRagdoll(true);crashCooldown=2.5;}}
+ if(deckBody.position.y<-.25||Math.abs(deckBody.angularVelocity.x)>7||Math.abs(deckBody.angularVelocity.z)>7){if(crashCooldown<=0){setRagdoll(true);crashCooldown=2.5;}}
  if(deckBody.velocity.length()>17)deckBody.velocity.scale(17/deckBody.velocity.length(),deckBody.velocity);
  if(grounded&&Math.abs(speed)<.5)status.textContent='Listo para patinar';
  jumpWas=!!keys.space;
@@ -110,8 +110,8 @@ function update(dt){
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);update(dt);world.step(1/60,dt,3);
  deckMesh.position.copy(deckBody.position);deckMesh.quaternion.copy(deckBody.quaternion);
- wheels.forEach(w=>{const v=new CANNON.Vec3(w.x,-.12,w.z);deckBody.quaternion.vmult(v,v);w.mesh.position.copy(deckBody.position.vadd(v));w.mesh.quaternion.copy(deckBody.quaternion)});
- trucks.forEach(t=>{const v=new CANNON.Vec3(0,-.1,t.z);deckBody.quaternion.vmult(v,v);t.mesh.position.copy(deckBody.position.vadd(v));t.mesh.quaternion.copy(deckBody.quaternion)});
+ wheels.forEach(w=>{const v=new CANNON.Vec3(w.x,.08,w.z);deckBody.quaternion.vmult(v,v);w.mesh.position.copy(deckBody.position.vadd(v));w.mesh.quaternion.copy(deckBody.quaternion)});
+ trucks.forEach(t=>{const v=new CANNON.Vec3(0,.04,t.z);deckBody.quaternion.vmult(v,v);t.mesh.position.copy(deckBody.position.vadd(v));t.mesh.quaternion.copy(deckBody.quaternion)});
  rag.parts.forEach(({body,mesh})=>{mesh.position.copy(body.position);mesh.quaternion.copy(body.quaternion)});
  if(!rag.active){const target=new THREE.Vector3(deckBody.position.x,deckBody.position.y+2.3,deckBody.position.z+6.5);camera.position.lerp(target,.08);camera.lookAt(deckBody.position.x,deckBody.position.y+.6,deckBody.position.z-2.5)}
  else{const target=new THREE.Vector3(torso.position.x,torso.position.y+2.5,torso.position.z+7);camera.position.lerp(target,.06);camera.lookAt(torso.position.x,torso.position.y,torso.position.z)}
