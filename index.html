@@ -42,16 +42,16 @@ addBox('left fence',-43,1.8,0,1,3,75,dark);addBox('right fence',43,1.8,0,1,3,75,
 addBox('back fence',0,1.8,39,86,3,1,dark);
 for(let x=-38;x<=38;x+=6){addBox('post',x,1.9,39,.18,3.4,.18,metal)}
 // Skatepark ramps and obstacles
-addBox('bank',-15,1.0,-4,13,2,9,blue,false,-.19);
+addBox('bank',-15,1.0,-4,13,2,9,blue,true,-.19);
 addBox('bank top',-15,2.0,-8,13,.25,1.2,yellow);
-addBox('quarter base',14,1.2,-4,12,2.4,10,blue,false,.24);
+addBox('quarter base',14,1.2,-4,12,2.4,10,blue,true,.24);
 addBox('quarter lip',14,2.45,-8.7,12,.25,.7,yellow);
 addBox('manual pad',0,.65,7,7,1.3,3,dark);
 addBox('ledge',-2,1.45,7,7,.16,.22,yellow);
 addBox('rail',7,1.25,3,.16,.16,11,metal);
 addBox('rail foot',7,.25,-1,.35,.5,.35,dark);addBox('rail foot',7,.25,7,.35,.5,.35,dark);
 addBox('stairs',-12,.35,10,7,.7,4,wall);for(let i=0;i<4;i++)addBox('step',-12,.18+i*.23,8+i*.85,7,.36,.85,wall);
-addBox('halfpipe left',-28,1.1,12,12,2.2,10,blue,false,.22);addBox('halfpipe right',-28,1.1,22,12,2.2,10,blue,false,-.22);
+addBox('halfpipe left',-28,1.1,12,12,2.2,10,blue,true,.22);addBox('halfpipe right',-28,1.1,22,12,2.2,10,blue,true,-.22);
 // benches and trees as scenery
 for(let x of [-36,36])for(let z of [-20,0,22]){addBox('bench',x,.65,z,4,.35,1.1,red);addBox('benchback',x,1.35,z-.45,4,1,.18,red);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.35,3,8),material(0x76543a));trunk.position.set(x,1.5,z+3);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.8,12,10),material(0x3e814c));crown.position.set(x,3.9,z+3);crown.castShadow=true;scene.add(crown)}
 // Player skateboard: physical deck and wheels
@@ -78,11 +78,11 @@ const riderLink=new CANNON.PointToPointConstraint(deckBody,new CANNON.Vec3(0,.48
 function setRagdoll(on){rag.active=on;if(on){world.removeConstraint(riderLink);status.textContent='¡CAÍDA! Muñeco ragdoll';}else{world.addConstraint(riderLink);resetPlayer();}}
 function resetPlayer(){const p=deckBody.position;const q=deckBody.quaternion;rag.parts.forEach(({body})=>{body.velocity.set(0,0,0);body.angularVelocity.set(0,0,0);body.force.set(0,0,0)});torso.position.set(p.x,p.y+.98,p.z);head.position.set(p.x,p.y+1.65,p.z);upperL.position.set(p.x-.48,p.y+.78,p.z);upperR.position.set(p.x+.48,p.y+.78,p.z);lowerL.position.set(p.x-.5,p.y+.28,p.z);lowerR.position.set(p.x+.5,p.y+.28,p.z);thighL.position.set(p.x-.2,p.y+.05,p.z);thighR.position.set(p.x+.2,p.y+.05,p.z);shinL.position.set(p.x-.2,p.y-.52,p.z);shinR.position.set(p.x+.2,p.y-.52,p.z);rag.parts.forEach(({body})=>{body.quaternion.copy(q);body.aabbNeedsUpdate=true});}
 resetPlayer();
-let keys={},score=0,lastTrick=0,airTime=0,wasAir=false,crashCooldown=0,combo=0;
+let keys={},score=0,lastTrick=0,airTime=0,wasAir=false,crashCooldown=0,combo=0;\nlet impactCrashPending=false;\n// Una caída solo se solicita por un golpe real, no por un simple contacto.\ndeckBody.addEventListener('collide',e=>{\n const impact=Math.abs(e.contact.getImpactVelocityAlongNormal());\n if(impact>7.2 && !rag.active && crashCooldown<=0) impactCrashPending=true;\n});
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')keys.space=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==='r')restart()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')keys.space=false});
 document.querySelectorAll('#mobile button').forEach(b=>{const k=b.dataset.k;const down=e=>{e.preventDefault();keys[k]=true},up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
-function restart(){deckBody.position.set(0,1.2,15);deckBody.velocity.set(0,0,0);deckBody.angularVelocity.set(0,0,0);deckBody.quaternion.set(0,0,0,1);setRagdoll(false);score=0;scoreEl.textContent='0';}
+function restart(){impactCrashPending=false;deckBody.position.set(0,1.2,15);deckBody.velocity.set(0,0,0);deckBody.angularVelocity.set(0,0,0);deckBody.quaternion.set(0,0,0,1);setRagdoll(false);score=0;scoreEl.textContent='0';}
 document.querySelector('#reset').onclick=restart;
 let jumpWas=false,spin=0;
 function update(dt){
@@ -98,7 +98,7 @@ function update(dt){
  if(keys.space&&!jumpWas&&grounded){deckBody.applyImpulse(new CANNON.Vec3(0,8.3,0));airTime=0;wasAir=true;spin=0;}
  if(wasAir){airTime+=dt;if(keys.a||keys.arrowleft)spin+=dt*4;if(keys.d||keys.arrowright)spin-=dt*4;}
  if(wasAir&&grounded&&airTime>.18){const bonus=Math.round(100+airTime*120+Math.abs(spin)*85);score+=bonus;scoreEl.textContent=score;status.textContent='¡Aterrizaje! +'+bonus+' puntos';wasAir=false;airTime=0;spin=0;}
- if(deckBody.position.y<-.25||Math.abs(deckBody.angularVelocity.x)>7||Math.abs(deckBody.angularVelocity.z)>7){if(crashCooldown<=0){setRagdoll(true);crashCooldown=2.5;}}
+ // Caída por impacto fuerte; girar o rozar un obstáculo no basta.\n if(impactCrashPending && crashCooldown<=0){setRagdoll(true);crashCooldown=2.5;impactCrashPending=false;}\n // Si la tabla cae fuera del escenario, también se considera una caída.\n if(deckBody.position.y<-3 && crashCooldown<=0){setRagdoll(true);crashCooldown=2.5;}
  if(deckBody.velocity.length()>17)deckBody.velocity.scale(17/deckBody.velocity.length(),deckBody.velocity);
  if(grounded&&Math.abs(speed)<.5)status.textContent='Listo para patinar';
  jumpWas=!!keys.space;
